@@ -7,6 +7,18 @@ telemetry, no ads and no background service.
 Built with Tauri 2 (Rust backend) + React 19 + TypeScript. The UI runs in the Windows WebView2
 runtime and talks only to the local Rust backend. There is no Electron and no separate web server.
 
+## Views
+
+- **Simple view** (default): a small, friendly screen with a drop zone, four task tiles
+  (Convert, Optimize, Enhance, Archive) and a Done screen. A theme picker in the header
+  offers 20 themes in Dark and Light modes.
+- **Advanced view**: the full workspace set (Dashboard, Converter, Optimizer, Enhancer,
+  Archive Manager, Queue, History, Settings). Open it from the Simple view; the window
+  converts in place with a smooth animation. Use "Back to simple" to return.
+- **Quick launch**: when you right-click a file and pick a FilePool action, the window
+  opens small and cannot be maximized, shows the chosen task, and closes without saving
+  its size.
+
 ## Workspaces
 
 | Workspace | What it does |
