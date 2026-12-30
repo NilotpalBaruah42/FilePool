@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Rust build output
+src-tauri/target/
+
+# Frontend build output
+dist/
+dist-portable/
+
+# Generated Tauri schemas
+src-tauri/gen/
+
+# Logs
+*.log
+
+# Freebuff metadata
+.freebuff/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Rustyard / local data
+.rustyard/

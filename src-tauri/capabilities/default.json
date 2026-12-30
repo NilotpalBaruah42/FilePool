@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "FilePool main window capability. Only dialog selection and core APIs are exposed to the frontend; all file work goes through explicit Rust commands.",
+  "windows": ["main"],
+  "permissions": ["core:default", "dialog:default"]
+}
