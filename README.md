@@ -1,4 +1,5 @@
 # FilePool
+[![Listed on Rustyard](https://rustyard.store/badge.svg)](https://rustyard.store/apps/filepool/)
 
 FilePool is a lightweight, fully offline file utility for Windows. It converts, optimizes,
 enhances/expands and archives files on your computer. It has no cloud features, no accounts, no
