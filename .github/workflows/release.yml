@@ -59,9 +59,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           body: |
-            FilePool 0.4.1 is an offline Windows file utility for converting, optimizing, enhancing and archiving files.
+            FilePool ${{ github.ref_name }} is an offline Windows file utility for converting, optimizing, enhancing and archiving files.
 
-            Changes in 0.4.1:
+            Changes in this release:
             - Added early `--help` and `--version` flags. They print and exit without a window, network access, child processes or file writes.
             - Moved Cargo workspace and `Cargo.lock` to the repository root.
             - Built release files in GitHub Actions with locked crates and added build provenance attestation.
