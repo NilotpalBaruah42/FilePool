@@ -85,8 +85,8 @@ npx tauri build -- --locked # release exe + NSIS installer with the locked crate
 Build output:
 
 - `target/release/filepool.exe`
-- `target/release/bundle/nsis/FilePool_0.4.1_x64-setup.exe`
-- Portable zip (made from the release exe): `dist-portable/FilePool-0.4.1-portable.zip`
+- `target/release/bundle/nsis/FilePool_0.4.2_x64-setup.exe`
+- Portable zip (made from the release exe): `dist-portable/FilePool-0.4.2-portable.zip`
 
 Pushing a `v*` tag runs `.github/workflows/release.yml`. It builds the installer with
 `cargo build --locked`, writes a SHA-256 checksum, attests the files with GitHub build

@@ -62,11 +62,9 @@ jobs:
             FilePool ${{ github.ref_name }} is an offline Windows file utility for converting, optimizing, enhancing and archiving files.
 
             Changes in this release:
-            - Added early `--help` and `--version` flags. They print and exit without a window, network access, child processes or file writes.
-            - Moved Cargo workspace and `Cargo.lock` to the repository root.
-            - Built release files in GitHub Actions with locked crates and added build provenance attestation.
-            - Removed prebuilt FFmpeg, FFprobe and 7-Zip binaries from the repository and installer. FilePool now uses tools that you install or place in its `tools` folder.
-            - Updated UI text and docs to match.
+            - Moved the Cargo release profile to the workspace root, so release build settings apply to the installer.
+            - Built release files in GitHub Actions from the tagged source with locked crates and build provenance attestation.
+            - Updated UI text and docs to match the current build.
 
             The installer includes a SHA-256 checksum file and a GitHub build provenance attestation.
           files: |
