@@ -3,6 +3,10 @@
 Date: 2026-12-29. This report lists what was changed to make file processing work, and the real
 tests that were run on real files. Nothing in the result tables is a mock result.
 
+Note for 0.4.1: the prebuilt FFmpeg, FFprobe and 7-Zip binaries were removed from the repository and
+installer. The "bundled tools" details below describe the 0.4.0 audit. FilePool now uses tools that
+the user installs or places in a `tools` folder next to `filepool.exe`.
+
 ## 1. What was wrong and what changed
 
 | Area | Problem found | Change |

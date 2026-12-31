@@ -66,13 +66,13 @@ describe("mixed list target check", () => {
 });
 
 describe("engine warning", () => {
-  it("names bundled FFmpeg and LibreOffice separately", () => {
+  it("names FFmpeg and LibreOffice separately", () => {
     expect(engineWarning(true, true)).toBeNull();
     const lo = engineWarning(true, false);
     expect(lo).toContain("LibreOffice (not installed");
     expect(lo).not.toContain("FFmpeg");
     const both = engineWarning(false, false);
-    expect(both).toContain("FFmpeg (bundled with FilePool");
+    expect(both).toContain("FFmpeg (not installed");
     expect(both).toContain("LibreOffice (not installed");
   });
 });

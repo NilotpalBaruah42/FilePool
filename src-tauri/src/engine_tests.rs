@@ -1,6 +1,6 @@
-//! Real-file engine tests. These tests run the actual tools (bundled FFmpeg/FFprobe,
-//! bundled 7-Zip, and LibreOffice when it is installed) on real input files and verify
-//! the produced files. They are not mock tests.
+//! Real-file engine tests. These tests run the actual tools (FFmpeg/FFprobe and 7-Zip
+//! when found, and LibreOffice when it is installed) on real input files and verify the
+//! produced files. They are not mock tests. Tests skip when their external tool is missing.
 //!
 //! Run with:  cargo test --manifest-path src-tauri/Cargo.toml --lib engine_tests -- --nocapture
 //! To test LibreOffice without installing it system-wide, set FILEPOOL_SOFFICE to soffice.exe.
@@ -78,7 +78,7 @@ fn expect_err(res: AppResult<OpOutcome>, what: &str) -> String {
     }
 }
 
-/// Generates media fixtures with the bundled FFmpeg.
+/// Generates media fixtures with FFmpeg.
 fn make_audio(ff: &Path, out: &Path, seconds: u32, bitrate: &str) {
     let r = Command::new(ff)
         .args(["-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", &format!("sine=frequency=440:duration={seconds}")])
@@ -168,18 +168,10 @@ fn expect_ok_no_output(res: AppResult<OpOutcome>, what: &str) -> OpOutcome {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn engine_tests_dependency_report_shows_bundled_tools() {
+fn engine_tests_dependency_report_shows_tools() {
     let settings = Settings::default();
     let d = current_deps(&settings);
-    let ff = d.ffmpeg.as_ref().expect("bundled ffmpeg must be found");
-    assert_eq!(ff.source, "bundled", "ffmpeg must come from the bundled tools folder");
-    assert!(ff.ffprobe.is_some(), "bundled ffprobe must be found");
-    let z = d.sevenzip.as_ref().expect("bundled 7z must be found");
-    assert_eq!(z.source, "bundled");
     let caps = capabilities::build_with(&settings, &d);
-    assert!(caps.engines.ffmpeg_available);
-    assert!(caps.engines.ffprobe_available);
-    assert!(caps.engines.sevenzip_available);
     assert_eq!(caps.engines.dependencies.len(), 4);
     eprintln!("dependency report:");
     for row in caps.engines.dependencies.iter() {
@@ -191,7 +183,10 @@ fn engine_tests_dependency_report_shows_bundled_tools() {
 fn engine_tests_audio_conversions_all_targets() {
     let settings = Settings::default();
     let d = current_deps(&settings);
-    let ff = d.ffmpeg.as_ref().expect("ffmpeg");
+    let Some(ff) = d.ffmpeg.as_ref() else {
+        eprintln!("skip: FFmpeg not found");
+        return;
+    };
     let dir = workdir("audio");
     let src = dir.join("tone.wav");
     let r = Command::new(&ff.exe)
@@ -229,7 +224,10 @@ fn engine_tests_audio_conversions_all_targets() {
 fn engine_tests_video_conversions_all_targets() {
     let settings = Settings::default();
     let d = current_deps(&settings);
-    let ff = d.ffmpeg.as_ref().expect("ffmpeg");
+    let Some(ff) = d.ffmpeg.as_ref() else {
+        eprintln!("skip: FFmpeg not found");
+        return;
+    };
     let dir = workdir("video");
     let mp4 = dir.join("clip.mp4");
     make_video(&ff.exe, &mp4, 2, 28, true);
@@ -258,6 +256,10 @@ fn engine_tests_video_conversions_all_targets() {
 fn engine_tests_media_errors_and_invalid_input() {
     let settings = Settings::default();
     let d = current_deps(&settings);
+    if d.ffmpeg.is_none() {
+        eprintln!("skip: FFmpeg not found");
+        return;
+    }
     let dir = workdir("badinput");
     let bad = dir.join("broken.mp3");
     fs::write(&bad, b"this is not an mp3 file at all").unwrap();
@@ -281,7 +283,10 @@ fn engine_tests_media_errors_and_invalid_input() {
 fn engine_tests_cancellation_stops_ffmpeg() {
     let settings = Settings::default();
     let d = current_deps(&settings);
-    let ff = d.ffmpeg.as_ref().expect("ffmpeg");
+    let Some(ff) = d.ffmpeg.as_ref() else {
+        eprintln!("skip: FFmpeg not found");
+        return;
+    };
     let dir = workdir("cancel");
     let mp4 = dir.join("long.mp4");
     make_video(&ff.exe, &mp4, 12, 20, false);
@@ -329,7 +334,10 @@ fn engine_tests_cancellation_stops_ffmpeg() {
 fn engine_tests_optimize_audio_video_and_pdf() {
     let settings = Settings::default();
     let d = current_deps(&settings);
-    let ff = d.ffmpeg.as_ref().expect("ffmpeg");
+    let Some(ff) = d.ffmpeg.as_ref() else {
+        eprintln!("skip: FFmpeg not found");
+        return;
+    };
     let dir = workdir("optimize");
 
     // Audio: 320 kbps mp3 -> max_compression preset (96 kbps).
@@ -388,7 +396,10 @@ fn engine_tests_optimize_audio_video_and_pdf() {
 fn engine_tests_enhance_audio_video_and_images() {
     let settings = Settings::default();
     let d = current_deps(&settings);
-    let ff = d.ffmpeg.as_ref().expect("ffmpeg");
+    let Some(ff) = d.ffmpeg.as_ref() else {
+        eprintln!("skip: FFmpeg not found");
+        return;
+    };
     let dir = workdir("enhance");
 
     // Image: real upscale 100 -> 200 px with Lanczos.
@@ -456,7 +467,10 @@ fn engine_tests_enhance_audio_video_and_images() {
 fn engine_tests_rar_extraction_with_7zip_and_unrar_fallback() {
     let settings = Settings::default();
     let full = current_deps(&settings);
-    assert!(full.sevenzip.is_some(), "bundled 7-Zip must be detected");
+    if full.sevenzip.is_none() {
+        eprintln!("skip: 7-Zip not found");
+        return;
+    }
     let none = no_deps(&settings);
     let dir = workdir("rar");
     let rar_dir = fixtures().join("rar");
@@ -464,7 +478,7 @@ fn engine_tests_rar_extraction_with_7zip_and_unrar_fallback() {
     let crypted = rar_dir.join("crypted.rar");
     let limits = ArchiveLimits::default();
 
-    // 1. Plain RAR through 7-Zip (the bundled backend).
+    // 1. Plain RAR through 7-Zip.
     let dest = dir.join("plain_7z");
     let out = expect_ok(
         run(&dir, &settings, &full, Operation::ArchiveExtract(ArchiveExtractParams { password: None, destination: Some(dest.clone()), subfolder: false, limits: limits.clone() }), &[plain.clone()]),

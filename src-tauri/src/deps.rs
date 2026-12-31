@@ -530,7 +530,7 @@ fn detect_ffmpeg(settings: &Settings, opts: &DetectOptions) -> (Option<FfmpegToo
     (found, info)
 }
 
-const FFMPEG_INSTALL: &str = "FFmpeg is normally bundled with FilePool (tools\\ffmpeg.exe). If the file is missing, download it from ffmpeg.org, or run \"winget install Gyan.FFmpeg\", or set the path to ffmpeg.exe in Settings > Processing Engine.";
+const FFMPEG_INSTALL: &str = "FFmpeg is not included with FilePool. Download it from ffmpeg.org, or run \"winget install Gyan.FFmpeg\", or set the path to ffmpeg.exe in Settings > Processing Engine. You can also place ffmpeg.exe in a tools folder next to filepool.exe.";
 
 fn source_label(source: &str) -> &'static str {
     match source {
@@ -583,7 +583,7 @@ fn detect_ffprobe(ffmpeg: Option<&FfmpegTool>, opts: &DetectOptions) -> (Option<
             source: Some(src.clone()),
             detail: format!("Ready ({}). Used to read duration and verify output files.", source_label(src)),
             needed_for: "Reading media duration and verifying FFmpeg output.".into(),
-            install_hint: "FFprobe ships together with FFmpeg (tools\\ffprobe.exe). Install FFmpeg or set FILEPOOL_FFPROBE.".into(),
+            install_hint: "FFprobe comes with FFmpeg. Install FFmpeg or set FILEPOOL_FFPROBE.".into(),
             download_url: FFMPEG_URL.into(),
         },
         None => DependencyInfo {
@@ -596,7 +596,7 @@ fn detect_ffprobe(ffmpeg: Option<&FfmpegTool>, opts: &DetectOptions) -> (Option<
             source: None,
             detail: format!("FFprobe was not found. {} Media work still runs and uses FFmpeg's own input report, with a lighter output check.", notes.join(" ")),
             needed_for: "Reading media duration and verifying FFmpeg output.".into(),
-            install_hint: "FFprobe ships together with FFmpeg (tools\\ffprobe.exe). Install FFmpeg or set FILEPOOL_FFPROBE.".into(),
+            install_hint: "FFprobe comes with FFmpeg. Install FFmpeg or set FILEPOOL_FFPROBE.".into(),
             download_url: FFMPEG_URL.into(),
         },
     };
@@ -732,7 +732,7 @@ fn detect_sevenzip(settings: &Settings, opts: &DetectOptions) -> (Option<SevenZi
     (found, info)
 }
 
-const SEVENZIP_INSTALL: &str = "7-Zip is normally bundled with FilePool (tools\\7z.exe). If the file is missing, download it from 7-zip.org, or run \"winget install 7zip.7zip\", or set the path to 7z.exe in Settings > Processing Engine.";
+const SEVENZIP_INSTALL: &str = "7-Zip is not included with FilePool. Download it from 7-zip.org, or run \"winget install 7zip.7zip\", or set the path to 7z.exe in Settings > Processing Engine. RAR extraction still works with the built-in reader.";
 
 /// Detects all dependencies without the cache. Never fails: missing tools become report rows.
 pub fn detect(settings: &Settings, opts: &DetectOptions) -> Dependencies {
@@ -806,21 +806,4 @@ mod tests {
         assert!(err.contains("winget install TheDocumentFoundation.LibreOffice"));
     }
 
-    #[test]
-    fn bundled_ffmpeg_and_7zip_are_found_in_the_source_tree() {
-        // The repository ships resources/tools (FFmpeg, FFprobe, 7-Zip). If they were removed,
-        // this test tells us instead of silently passing.
-        let settings = Settings::default();
-        let mut opts = DetectOptions::current();
-        opts.skip_path = true;
-        opts.skip_system_dirs = true;
-        let deps = detect(&settings, &opts);
-        let ff = deps.ffmpeg.as_ref().expect("bundled ffmpeg.exe must be found");
-        assert_eq!(ff.source, "bundled");
-        assert!(ff.version.as_deref().unwrap_or("").contains("ffmpeg version"));
-        assert!(ff.ffprobe.is_some(), "bundled ffprobe.exe must be found next to ffmpeg");
-        let z = deps.sevenzip.as_ref().expect("bundled 7z.exe must be found");
-        assert_eq!(z.source, "bundled");
-        assert!(z.version.as_deref().unwrap_or("").starts_with("7-Zip"));
-    }
 }

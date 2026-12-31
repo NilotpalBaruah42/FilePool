@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build installer with locked dependencies
+        run: npx tauri build -- --locked
+
+      - name: Write SHA-256 checksum
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem "target/release/bundle/nsis/FilePool_*_x64-setup.exe" | Select-Object -First 1
+          if (-not $exe) { throw "Installer not found" }
+          $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $line = "$hash  $($exe.Name)"
+          [System.IO.File]::WriteAllText("$($exe.FullName).sha256", $line, [System.Text.UTF8Encoding]::new($false))
+          Write-Output "Installer: $($exe.FullName)"
+          Write-Output "SHA-256: $hash"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            target/release/bundle/nsis/FilePool_*_x64-setup.exe
+            target/release/bundle/nsis/FilePool_*_x64-setup.exe.sha256
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          body: |
+            FilePool 0.4.1 is an offline Windows file utility for converting, optimizing, enhancing and archiving files.
+
+            Changes in 0.4.1:
+            - Added early `--help` and `--version` flags. They print and exit without a window, network access, child processes or file writes.
+            - Moved Cargo workspace and `Cargo.lock` to the repository root.
+            - Built release files in GitHub Actions with locked crates and added build provenance attestation.
+            - Removed prebuilt FFmpeg, FFprobe and 7-Zip binaries from the repository and installer. FilePool now uses tools that you install or place in its `tools` folder.
+            - Updated UI text and docs to match.
+
+            The installer includes a SHA-256 checksum file and a GitHub build provenance attestation.
+          files: |
+            target/release/bundle/nsis/FilePool_*_x64-setup.exe
+            target/release/bundle/nsis/FilePool_*_x64-setup.exe.sha256

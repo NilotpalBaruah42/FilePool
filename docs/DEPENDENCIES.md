@@ -31,8 +31,9 @@ any other external engine. No GPL/LGPL engine binary is redistributed with FileP
 | base64 | 0.22 | Background image data URL | MIT / Apache-2.0 |
 | regex | 1.x | Text parsing helpers | MIT / Apache-2.0 |
 
-Transitive crates follow the licenses of the crates above (mostly MIT / Apache-2.0). Run
-`cargo tree --manifest-path src-tauri/Cargo.toml` to list the full tree.
+Transitive crates follow the licenses of the crates above (mostly MIT / Apache-2.0). The workspace
+manifest is at the repository root (`Cargo.toml`), and `Cargo.lock` at the root pins every crate.
+Run `cargo tree --manifest-path src-tauri/Cargo.toml` to list the full tree.
 
 ## Frontend packages (`package.json`)
 

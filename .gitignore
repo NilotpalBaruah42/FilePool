@@ -2,6 +2,7 @@
 node_modules/
 
 # Rust build output
+/target/
 src-tauri/target/
 
 # Frontend build output
@@ -25,3 +26,7 @@ Thumbs.db
 
 # Rustyard / local data
 .rustyard/
+/freebuff-sites-build/
+
+# Local external tools (not shipped in the repository)
+src-tauri/resources/tools/

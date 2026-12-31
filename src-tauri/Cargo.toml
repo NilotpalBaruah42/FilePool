@@ -1,6 +1,6 @@
 [package]
 name = "filepool"
-version = "0.4.0"
+version = "0.4.1"
 description = "FilePool - lightweight, fully offline Windows file utility"
 authors = ["FilePool"]
 edition = "2021"

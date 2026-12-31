@@ -111,8 +111,41 @@ pub fn parse_cli(args: &[String]) -> Vec<CliAction> {
     actions
 }
 
+fn help_text() -> String {
+    format!(
+        concat!(
+            "FilePool {}\n",
+            "Offline Windows file utility for converting, optimizing, enhancing and archiving files.\n",
+            "\n",
+            "Usage:\n",
+            "  filepool.exe [options] [file ...]\n",
+            "  filepool.exe --convert <file> [file ...]\n",
+            "  filepool.exe --optimize <file> [file ...]\n",
+            "  filepool.exe --enhance <file> [file ...]\n",
+            "  filepool.exe --archive-create <file> [file ...]\n",
+            "  filepool.exe --archive-extract <archive> ...\n",
+            "  filepool.exe --test-archive <archive> ...\n",
+            "\n",
+            "Options:\n",
+            "  -h, --help          Show this help and exit\n",
+            "  -V, --version       Show the version and exit\n",
+            "  --diagnostics       Show detected tools and capabilities as JSON and exit\n",
+            "  --unregister-shell  Remove FilePool entries from the Explorer menu and exit\n",
+        ),
+        env!("CARGO_PKG_VERSION")
+    )
+}
+
 pub fn run() {
     let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|a| a == "--help" || a == "-h") {
+        print!("{}", help_text());
+        return;
+    }
+    if args.iter().any(|a| a == "--version" || a == "-V") {
+        println!("FilePool {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
     if args.iter().any(|a| a == "--unregister-shell") {
         // Called by the uninstaller: remove only FilePool's Explorer entries and exit quietly.
         let _ = windows_integration::unregister();

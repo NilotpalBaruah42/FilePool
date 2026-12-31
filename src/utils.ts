@@ -127,7 +127,7 @@ export function supportsOperation(entry: Pick<FileEntry, "ext" | "kind">, kind: 
 /** Text warning for missing engines. Null when both engines are present or not needed yet. */
 export function engineWarning(ffmpeg: boolean, libreoffice: boolean): string | null {
   const missing: string[] = [];
-  if (!ffmpeg) missing.push("FFmpeg (bundled with FilePool)");
+  if (!ffmpeg) missing.push("FFmpeg (not installed, needed for audio and video files)");
   if (!libreoffice) missing.push("LibreOffice (not installed, needed for Word, Excel and PowerPoint files)");
   if (missing.length === 0) return null;
   return `Missing tools: ${missing.join(", ")}. Other conversions still work.`;

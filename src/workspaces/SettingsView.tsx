@@ -989,7 +989,7 @@ export function SettingsView() {
             <Row name="History limit" hint="10–5000 entries.">
               <Num value={draft.processing.history_limit} min={10} max={5000} width={110} onChange={(v) => upd("processing", { history_limit: v })} />
             </Row>
-            <Row name="FFmpeg path" hint="FFmpeg and FFprobe are bundled with FilePool (tools folder). Leave empty to use the bundled copy. A custom ffmpeg.exe or the FILEPOOL_FFMPEG environment variable also works.">
+            <Row name="FFmpeg path" hint="FFmpeg and FFprobe are not included. Install FFmpeg, or set a custom ffmpeg.exe or FILEPOOL_FFMPEG. Empty = auto-detect from PATH or a tools folder next to the app.">
               <input
                 className="input"
                 style={{ width: 250 }}
@@ -1013,7 +1013,7 @@ export function SettingsView() {
                 <FolderOpen size={13} /> Browse
               </button>
             </Row>
-            <Row name="7-Zip path" hint="7-Zip is bundled with FilePool (tools folder) and used for RAR extraction and archive checks. Leave empty to use the bundled copy, or set a custom 7z.exe or FILEPOOL_7Z.">
+            <Row name="7-Zip path" hint="7-Zip is not included. Install it, or set a custom 7z.exe or FILEPOOL_7Z. Empty = auto-detect from PATH or a tools folder next to the app. RAR extraction also works with the built-in reader.">
               <input
                 className="input"
                 style={{ width: 250 }}
@@ -1039,7 +1039,7 @@ export function SettingsView() {
                     <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
                       <b>{dep.name}</b>
                       {dep.found && dep.functional ? <span className="badge ok">Ready</span> : dep.found ? <span className="badge warn">Found, not usable</span> : <span className="badge err">Missing</span>}
-                      {dep.source && <span className="badge">{dep.source === "bundled" ? "Bundled" : dep.source === "configured" ? "From Settings" : dep.source === "environment" ? "Environment variable" : dep.source === "path" ? "System PATH" : dep.source === "system" ? "Installed" : dep.source}</span>}
+                      {dep.source && <span className="badge">{dep.source === "bundled" ? "App tools folder" : dep.source === "configured" ? "From Settings" : dep.source === "environment" ? "Environment variable" : dep.source === "path" ? "System PATH" : dep.source === "system" ? "Installed" : dep.source}</span>}
                     </div>
                     {dep.version && <div className="tiny muted ellipsis" title={dep.version}>{dep.version}</div>}
                     {dep.path && <div className="tiny muted mono ellipsis" title={dep.path}>{dep.path}</div>}
@@ -1231,12 +1231,12 @@ export function SettingsView() {
             </div>
             <div className="field-row">
               <div className="info">
-                <span className="name">Bundled and optional external engines</span>
+                <span className="name">Optional external engines</span>
                 <span className="hint">
-                  FFmpeg and FFprobe (audio and video convert, optimize, enhance, size target) and 7-Zip (RAR extraction)
-                  are bundled with FilePool in the tools folder. LibreOffice (DOCX, DOC, ODT, PPTX, PPT, ODP, XLSX, XLS,
-                  ODS conversions) is not bundled: FilePool finds it in the app folder, PATH, the Windows registry, or the
-                  explicit paths in Settings → Processing Engine.
+                  FFmpeg and FFprobe (audio and video convert, optimize, enhance, size target), 7-Zip (RAR extraction)
+                  and LibreOffice (DOCX, DOC, ODT, PPTX, PPT, ODP, XLSX, XLS, ODS conversions) are not included.
+                  FilePool finds them in a tools folder next to the app, PATH, standard install folders, the Windows
+                  registry, or the explicit paths in Settings → Processing Engine.
                 </span>
               </div>
             </div>

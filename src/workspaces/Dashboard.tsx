@@ -169,10 +169,10 @@ export function Dashboard() {
                 )}
               </div>
               <div className="panel-sub">
-                Built-in engines (images, PDF, text, spreadsheets, archives) always work offline. FFmpeg, FFprobe and
-                7-Zip are bundled with FilePool and work offline too. LibreOffice is optional, must be installed by you, and
-                is only needed for Word, Excel, PowerPoint and e-book conversions. Check or set paths in Settings →
-                Processing Engine.
+                Built-in engines (images, PDF, text, spreadsheets, archives) always work offline. FFmpeg, FFprobe,
+                7-Zip and LibreOffice are optional and must be installed by you. FFmpeg is needed for audio and video
+                files, 7-Zip for faster RAR work, and LibreOffice for Word, Excel, PowerPoint and e-book conversions.
+                Check or set paths in Settings → Processing Engine.
               </div>
             </div>
           </div>

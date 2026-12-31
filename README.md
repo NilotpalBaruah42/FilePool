@@ -41,11 +41,15 @@ preview, save, duplicate, rename, delete, import and export.
 
 ## External tools
 
-- FFmpeg 6.1.1, FFprobe 6.1.1 and 7-Zip 23.01 are bundled in the `tools` folder of the installer and
-  the portable package. Audio, video and RAR extraction work without any extra install.
-- LibreOffice is not bundled. FilePool finds it automatically (Settings path, `FILEPOOL_SOFFICE`,
-  PATH, Program Files, Program Files (x86), LOCALAPPDATA) and tells you exactly how to install it
-  when it is missing: `winget install TheDocumentFoundation.LibreOffice`, or a download button in
+- FilePool does not ship FFmpeg, FFprobe, 7-Zip or LibreOffice. Install them yourself or point to
+  them in Settings > Processing Engine. FilePool finds them in a `tools` folder next to
+  `filepool.exe`, on PATH, in standard install folders, and through `FILEPOOL_FFMPEG`,
+  `FILEPOOL_FFPROBE`, `FILEPOOL_7Z` and `FILEPOOL_SOFFICE`.
+- FFmpeg and FFprobe are needed for audio and video work. Install with
+  `winget install Gyan.FFmpeg`.
+- 7-Zip is optional: RAR extraction uses the built-in reader when 7-Zip is not found.
+- LibreOffice is needed for Word, Excel, PowerPoint and e-book conversions. Install with
+  `winget install TheDocumentFoundation.LibreOffice`, or use the download button in
   Settings > Processing Engine.
 - Run `filepool.exe --diagnostics` to print where every tool was found (JSON, no window opens).
 - See `docs/ENGINE_AUDIT_REPORT.md` for the tested conversion matrix.
@@ -74,15 +78,19 @@ npm run dev                 # Vite dev server on http://127.0.0.1:1420
 npx tauri dev               # run the desktop app in development
 npm run build               # TypeScript check + production frontend build to dist/
 npm test                    # frontend unit tests (vitest)
-cargo test --manifest-path src-tauri/Cargo.toml --lib   # backend unit tests
-npx tauri build             # release exe + NSIS installer
+cargo test --manifest-path src-tauri/Cargo.toml --lib --locked   # backend unit tests
+npx tauri build -- --locked # release exe + NSIS installer with the locked crates
 ```
 
 Build output:
 
-- `src-tauri/target/release/filepool.exe`
-- `src-tauri/target/release/bundle/nsis/FilePool_0.4.0_x64-setup.exe`
-- Portable zip (made from the release exe): `dist-portable/FilePool-0.4.0-portable.zip`
+- `target/release/filepool.exe`
+- `target/release/bundle/nsis/FilePool_0.4.1_x64-setup.exe`
+- Portable zip (made from the release exe): `dist-portable/FilePool-0.4.1-portable.zip`
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`. It builds the installer with
+`cargo build --locked`, writes a SHA-256 checksum, attests the files with GitHub build
+provenance, and publishes the GitHub release.
 
 ## Portable use
 
@@ -115,9 +123,10 @@ instance (single-instance mode).
 You can turn this on in Settings > Windows Integration, or click "Register now". The NSIS
 uninstaller removes all FilePool entries by running `filepool.exe --unregister-shell`.
 
-Command line flags: `--convert`, `--optimize`, `--enhance`, `--archive-create`,
-`--archive-extract`, `--test-archive`, `--open`, `--unregister-shell`. Each action flag takes one or
-more file/folder paths.
+Command line flags: `--help`, `--version`, `--convert`, `--optimize`, `--enhance`,
+`--archive-create`, `--archive-extract`, `--test-archive`, `--open`, `--unregister-shell`.
+`--help` and `--version` print and exit at once, with no window and no file writes. Each action
+flag takes one or more file/folder paths.
 
 ## Safety
 
