@@ -321,12 +321,6 @@ export interface CliAction {
   paths: string[];
 }
 
-export interface Toast {
-  id: number;
-  kind: "info" | "success" | "error" | "warning";
-  text: string;
-}
-
 // ---------------------------------------------------------------------------
 // Operations (serde internally tagged enum)
 // ---------------------------------------------------------------------------
@@ -397,26 +391,4 @@ export interface JobRequest {
   title?: string | null;
 }
 
-export const WORKSPACES: { id: WorkspaceId; label: string }[] = [
-  { id: "dashboard", label: "Dashboard" },
-  { id: "converter", label: "File Converter" },
-  { id: "optimizer", label: "File Optimizer" },
-  { id: "enhancer", label: "Enhance / Expand" },
-  { id: "archive", label: "Archive Manager" },
-  { id: "queue", label: "Processing Queue" },
-  { id: "history", label: "Processing History" },
-  { id: "settings", label: "Settings" },
-];
-
-export const IMAGE_EXTS = ["png", "jpg", "jpeg", "webp", "bmp", "tif", "tiff", "gif", "ico"];
-export const AUDIO_EXTS = ["mp3", "wav", "flac", "ogg", "aac", "m4a"];
-export const VIDEO_EXTS = ["mp4", "mkv", "mov", "avi", "webm"];
 export const ARCHIVE_EXTS = ["zip", "7z", "rar", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz"];
-
-export const DEFAULT_ARCHIVE_LIMITS: ArchiveLimits = {
-  max_entries: 100000,
-  max_total_bytes: 20 * 1024 * 1024 * 1024,
-  max_ratio: 1000,
-  max_depth: 32,
-  max_memory_kb: 512 * 1024,
-};

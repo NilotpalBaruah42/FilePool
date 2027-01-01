@@ -62,9 +62,10 @@ jobs:
             FilePool ${{ github.ref_name }} is an offline Windows file utility for converting, optimizing, enhancing and archiving files.
 
             Changes in this release:
-            - Moved the Cargo release profile to the workspace root, so release build settings apply to the installer.
-            - Built release files in GitHub Actions from the tagged source with locked crates and build provenance attestation.
-            - Updated UI text and docs to match the current build.
+            - New one-window interface. The old Advanced window, sidebar and Dashboard are gone. Every tool is one click away and the window changes in place.
+            - Clearer task screens with a format picker for each file, a one-format-for-all strip, and a Done screen that lists each result.
+            - Settings dialog with the theme editor, live preview, theme import and export.
+            - Removed unused helpers and unused API wrappers from the frontend.
 
             The installer includes a SHA-256 checksum file and a GitHub build provenance attestation.
           files: |

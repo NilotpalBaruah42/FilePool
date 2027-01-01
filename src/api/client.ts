@@ -5,15 +5,12 @@ import type {
   ArchiveInfo,
   Capabilities,
   CliAction,
-  EngineInfo,
   FileEntry,
   HistoryRecord,
   JobRequest,
-  RecentFile,
   Settings,
   ShellStatus,
   TaskItem,
-  Theme,
 } from "./types";
 
 export const api = {
@@ -24,7 +21,6 @@ export const api = {
   importSettings: (path: string) => invoke<Settings>("import_settings", { path }),
 
   getCapabilities: () => invoke<Capabilities>("get_capabilities"),
-  getEngineInfo: () => invoke<EngineInfo>("get_engine_info"),
   getAppInfo: () => invoke<AppInfo>("get_app_info"),
 
   inspectPaths: (paths: string[]) => invoke<FileEntry[]>("inspect_paths", { paths }),
@@ -33,7 +29,6 @@ export const api = {
   readImageDataUrl: (path: string) => invoke<string>("read_image_data_url", { path }),
   openInExplorer: (path: string, reveal: boolean) => invoke<void>("open_in_explorer", { path, reveal }),
   openUrl: (url: string) => invoke<void>("open_url", { url }),
-  setWindowMode: (mode: "simple" | "advanced") => invoke<void>("set_window_mode", { mode }),
 
   enqueueJobs: (request: JobRequest) => invoke<string[]>("enqueue_jobs", { request }),
   getQueue: () => invoke<TaskItem[]>("get_queue"),
@@ -49,8 +44,6 @@ export const api = {
   clearHistory: () => invoke<void>("clear_history"),
   removeHistory: (id: string) => invoke<void>("remove_history", { id }),
   exportHistory: (path: string) => invoke<void>("export_history", { path }),
-  getRecent: () => invoke<RecentFile[]>("get_recent"),
-  clearRecent: () => invoke<void>("clear_recent"),
 
   listArchive: (path: string, password?: string | null) => invoke<ArchiveInfo>("list_archive", { path, password: password ?? null }),
 
@@ -69,18 +62,3 @@ export function errorText(e: unknown): string {
   return String(e);
 }
 
-/** Import a theme object from text (JSON). Returns null when the text is not a valid theme. */
-export function parseThemeJson(text: string, fallback: Theme, sanitize: (t: Theme) => Theme | null): Theme | null {
-  try {
-    const raw = JSON.parse(text) as Partial<Theme>;
-    if (!raw || typeof raw !== "object") return null;
-    return sanitize({
-      id: typeof raw.id === "string" ? raw.id : fallback.id,
-      name: typeof raw.name === "string" ? raw.name : fallback.name,
-      dark: { ...fallback.dark, ...(raw.dark ?? {}) },
-      light: { ...fallback.light, ...(raw.light ?? {}) },
-    });
-  } catch {
-    return null;
-  }
-}

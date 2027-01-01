@@ -8,30 +8,47 @@ telemetry, no ads and no background service.
 Built with Tauri 2 (Rust backend) + React 19 + TypeScript. The UI runs in the Windows WebView2
 runtime and talks only to the local Rust backend. There is no Electron and no separate web server.
 
-## Views
+## One window
 
-- **Simple view** (default): a small, friendly screen with a drop zone, four task tiles
-  (Convert, Optimize, Enhance, Archive) and a Done screen. A theme picker in the header
-  offers 20 themes in Dark and Light modes.
-- **Advanced view**: the full workspace set (Dashboard, Converter, Optimizer, Enhancer,
-  Archive Manager, Queue, History, Settings). Open it from the Simple view; the window
-  converts in place with a smooth animation. Use "Back to simple" to return.
+- **Main page**: drop files on the drop card, or click Add files. Then pick one of four tasks:
+  Convert, Make smaller, Improve quality, or Zip / Unzip. Every tool and Settings are one click
+  away under All tools.
+- **Task screens**: pick a format for each file, or set one format for all files. "All options"
+  shows every control for the task. New files go next to the originals; originals are never touched.
+- **Done screen**: shows each result with its new size, with Show file and Do more files.
+- **Tools**: Converter, Optimizer, Enhancer, Archive Manager (Create, Extract, Browse and test),
+  Queue and History.
+- **Settings**: shown as a dialog over the window, with 14 sections: General, Appearance, Themes,
+  Typography, File Handling, Conversion, Compression, Enhancement, Archive Management, Processing
+  Engine, Windows Integration, Privacy & Security, Storage & Temporary Files, About.
 - **Quick launch**: when you right-click a file and pick a FilePool action, the window
   opens small and cannot be maximized, shows the chosen task, and closes without saving
   its size.
+- **Theme button**: the header has one Theme button. It switches the theme, the light or dark
+  look, and opens the theme editor.
 
-## Workspaces
+## What it replaces
 
-| Workspace | What it does |
+FilePool replaces parts of these Windows apps and websites. It is not a full copy of any of them.
+
+| It replaces | What FilePool does | What it does not do |
+| --- | --- | --- |
+| 7-Zip, WinRAR | Creates and extracts ZIP and 7z (AES-256). Extracts RAR, TAR, GZ, BZ2 and XZ. | No RAR creation, recovery records or self-extracting archives. |
+| CloudConvert, Convertio, Zamzar, FreeConvert | Converts images, PDF, text, spreadsheets, audio and video, and Office files, all offline. | Audio and video need FFmpeg. Office and e-book conversions need LibreOffice. No OCR. |
+| iLovePDF, Smallpdf | Converts text, images and Office files to PDF. Recompresses PDF and removes metadata. | No merge, split, rotate, e-sign, OCR or page editing. |
+| TinyPNG, Squoosh | Compresses JPEG and PNG images on this PC. Converts and resizes images. | No WebP writing. No new AI detail on resize. |
+| IrfanView, PDFgear | Batch converts, resizes and compresses images and PDF files. | No image viewing, drawing tools, plugins or PDF page editing. |
+
+## Tools
+
+| Tool | What it does |
 | --- | --- |
-| Dashboard | Quick actions, drop zone, recent files and operations, statistics, engine status. |
-| File Converter | Converts images, PDF, text, spreadsheets, audio/video (FFmpeg) and Office/e-books (LibreOffice). |
-| File Optimizer | Compresses images (real re-encode/PNG optimization), PDF (metadata removal + stream recompression), audio/video (FFmpeg). Fails honestly when a file cannot get smaller. |
-| Enhance / Expand | Real image upscaling (Lanczos/Bicubic/Bilinear/Nearest), video/audio re-encode, Size Target mode with real data or clearly labelled padding (`FILEPOOL-ARTIFICIAL-PADDING-BEGIN`). |
+| Converter | Converts images, PDF, text, spreadsheets, audio/video (FFmpeg) and Office/e-books (LibreOffice). |
+| Optimizer | Compresses images (real re-encode/PNG optimization), PDF (metadata removal + stream recompression), audio/video (FFmpeg). Fails honestly when a file cannot get smaller. |
+| Enhancer | Real image upscaling (Lanczos/Bicubic/Bilinear/Nearest), video/audio re-encode, size target mode with real data or clearly labelled padding (`FILEPOOL-ARTIFICIAL-PADDING-BEGIN`). |
 | Archive Manager | Create and extract ZIP (AES-256), 7z (AES-256), extract RAR, TAR, GZ, BZ2, XZ. Safety limits and path checks. |
-| Processing Queue | Pause/resume, cancel, retry, remove, clear finished. Concurrency follows the CPU mode. |
-| Processing History | Local list of past tasks. Export to JSON. |
-| Settings | 15 sections: General, Appearance, Themes, Layout, Typography, File Handling, Conversion, Compression, Enhancement, Archive Management, Processing Engine, Windows Integration, Privacy & Security, Storage & Temporary Files, About. |
+| Queue | Pause/resume, cancel, retry, remove, clear finished. Concurrency follows the CPU mode. |
+| History | Local list of past tasks. Search, filter, export to CSV. |
 
 ## Themes
 
@@ -86,8 +103,8 @@ npx tauri build -- --locked # release exe + NSIS installer with the locked crate
 Build output:
 
 - `target/release/filepool.exe`
-- `target/release/bundle/nsis/FilePool_0.4.2_x64-setup.exe`
-- Portable zip (made from the release exe): `dist-portable/FilePool-0.4.2-portable.zip`
+- `target/release/bundle/nsis/FilePool_0.5.0_x64-setup.exe`
+- Portable zip (made from the release exe): `dist-portable/FilePool-0.5.0-portable.zip`
 
 Pushing a `v*` tag runs `.github/workflows/release.yml`. It builds the installer with
 `cargo build --locked`, writes a SHA-256 checksum, attests the files with GitHub build

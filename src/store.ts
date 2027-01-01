@@ -1,23 +1,43 @@
 // Central UI state (Zustand). All file work goes through the backend commands in api/client.
 import { create } from "zustand";
 import { listen } from "@tauri-apps/api/event";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { api, errorText } from "./api/client";
 import type {
   AppInfo,
   Capabilities,
   FileEntry,
   HistoryRecord,
-  RecentFile,
+  JobRequest,
   Settings,
   ShellStatus,
   TaskItem,
-  Toast,
-  WorkspaceId,
 } from "./api/types";
+import { makeId } from "./utils";
+import { actionTask, TOOL_NAMES, type LastRun, type TaskId, type ToolId } from "./one/model";
 
-export type FileWorkspace = "converter" | "optimizer" | "enhancer" | "archive";
 export type ArchiveView = "create" | "extract" | "browse";
+
+export type Screen =
+  | { kind: "home" }
+  | { kind: "task"; task: TaskId }
+  | { kind: "tool"; tool: ToolId }
+  | { kind: "queue" }
+  | { kind: "history" };
+
+export type RunOrigin = { kind: "task"; task: TaskId } | { kind: "tool"; tool: ToolId };
+
+export interface RunState {
+  origin: RunOrigin;
+  stage: "working" | "done";
+  activeIds: string[];
+  liveTasks: TaskItem[];
+  resultTasks: TaskItem[];
+  lastRuns: Record<string, LastRun>;
+}
+
+export type PageMessage = { kind: "info" | "success" | "warning" | "error"; text: string };
+
+export type FileBucket = "top" | ToolId;
 
 interface AppStore {
   ready: boolean;
@@ -27,36 +47,55 @@ interface AppStore {
   capabilities: Capabilities | null;
   appInfo: AppInfo | null;
   shell: ShellStatus;
-  workspace: WorkspaceId;
   queue: TaskItem[];
   history: HistoryRecord[];
-  recent: RecentFile[];
-  files: Record<FileWorkspace, FileEntry[]>;
+  topFiles: FileEntry[];
+  toolFiles: Record<ToolId, FileEntry[]>;
   archiveView: ArchiveView;
-  dragActive: boolean;
-  toasts: Toast[];
+  screen: Screen;
+  pendingTask: TaskId | null;
+  run: RunState | null;
+  message: PageMessage | null;
+  settingsOpen: boolean;
+  settingsSection: string;
 
   init: () => Promise<void>;
   bootstrap: () => Promise<void>;
   setPreview: (s: Settings | null) => void;
-  saveSettings: (next: Settings) => Promise<boolean>;
-  reloadSettings: () => Promise<void>;
-  setWorkspace: (w: WorkspaceId) => void;
+  saveSettings: (next: Settings) => Promise<{ ok: boolean; error?: string }>;
   refreshCapabilities: () => Promise<void>;
   refreshQueue: () => Promise<void>;
   refreshHistory: () => Promise<void>;
-  refreshRecent: () => Promise<void>;
   refreshShell: () => Promise<void>;
-  addFiles: (ws: FileWorkspace, paths: string[]) => Promise<number>;
-  removeFile: (ws: FileWorkspace, path: string) => void;
-  clearFiles: (ws: FileWorkspace) => void;
-  setArchiveView: (v: ArchiveView) => void;
-  pushToast: (kind: Toast["kind"], text: string) => void;
-  dismissToast: (id: number) => void;
+  addEntries: (bucket: FileBucket, paths: string[]) => Promise<number>;
+  removeFile: (bucket: FileBucket, path: string) => void;
+  clearFiles: (bucket: FileBucket) => void;
+  moveTopToTool: (tool: ToolId) => void;
+  dropPaths: (paths: string[]) => Promise<void>;
   handleCli: () => Promise<void>;
+  navigate: (screen: Screen) => void;
+  clearPendingTask: () => void;
+  setArchiveView: (v: ArchiveView) => void;
+  say: (kind: PageMessage["kind"], text: string) => void;
+  clearMessage: () => void;
+  openSettings: (section?: string) => void;
+  closeSettings: () => void;
+  runJob: (request: JobRequest, origin: RunOrigin) => Promise<string | null>;
+  runJobs: (requests: JobRequest[], origin: RunOrigin) => Promise<string | null>;
+  cancelRun: () => Promise<void>;
+  retryInput: (input: string) => Promise<string | null>;
+  clearRun: () => void;
+  doMoreFiles: () => void;
 }
 
-let toastSeq = 0;
+let runTimer: number | null = null;
+
+function stopRunTimer() {
+  if (runTimer !== null) {
+    window.clearInterval(runTimer);
+    runTimer = null;
+  }
+}
 
 export const useApp = create<AppStore>((set, get) => ({
   ready: false,
@@ -66,14 +105,17 @@ export const useApp = create<AppStore>((set, get) => ({
   capabilities: null,
   appInfo: null,
   shell: { installed: false, verb_count: 0 },
-  workspace: "dashboard",
   queue: [],
   history: [],
-  recent: [],
-  files: { converter: [], optimizer: [], enhancer: [], archive: [] },
+  topFiles: [],
+  toolFiles: { converter: [], optimizer: [], enhancer: [], archive: [] },
   archiveView: "create",
-  dragActive: false,
-  toasts: [],
+  screen: { kind: "home" },
+  pendingTask: null,
+  run: null,
+  message: null,
+  settingsOpen: false,
+  settingsSection: "general",
 
   init: async () => {
     try {
@@ -82,21 +124,9 @@ export const useApp = create<AppStore>((set, get) => ({
       });
       await listen("history://update", () => {
         void get().refreshHistory();
-        void get().refreshRecent();
       });
       await listen("cli://action", () => {
         void get().handleCli();
-      });
-      await getCurrentWebview().onDragDropEvent((event) => {
-        const p = event.payload;
-        if (p.type === "enter" || p.type === "over") {
-          if (!get().dragActive) set({ dragActive: true });
-        } else if (p.type === "leave") {
-          set({ dragActive: false });
-        } else if (p.type === "drop") {
-          set({ dragActive: false });
-          void handleDropped(p.paths);
-        }
       });
       await get().bootstrap();
       await get().handleCli();
@@ -107,16 +137,15 @@ export const useApp = create<AppStore>((set, get) => ({
   },
 
   bootstrap: async () => {
-    const [settings, capabilities, appInfo, queue, history, recent, shell] = await Promise.all([
+    const [settings, capabilities, appInfo, queue, history, shell] = await Promise.all([
       api.getSettings(),
       api.getCapabilities(),
       api.getAppInfo(),
       api.getQueue(),
       api.getHistory(),
-      api.getRecent(),
       api.windowsShellStatus(),
     ]);
-    set({ settings, capabilities, appInfo, queue, history, recent, shell });
+    set({ settings, capabilities, appInfo, queue, history, shell });
   },
 
   setPreview: (s) => set({ previewSettings: s }),
@@ -127,38 +156,23 @@ export const useApp = create<AppStore>((set, get) => ({
       set({ settings: saved, previewSettings: null });
       void get().refreshCapabilities();
       void get().refreshShell();
-      get().pushToast("success", "Settings saved.");
-      return true;
+      return { ok: true };
     } catch (e) {
-      get().pushToast("error", `Cannot save settings: ${errorText(e)}`);
-      return false;
+      return { ok: false, error: `FilePool could not save these settings: ${errorText(e)}` };
     }
   },
-
-  reloadSettings: async () => {
-    try {
-      const settings = await api.getSettings();
-      set({ settings, previewSettings: null });
-    } catch (e) {
-      get().pushToast("error", errorText(e));
-    }
-  },
-
-  setWorkspace: (w) => set({ workspace: w }),
 
   refreshCapabilities: async () => {
     try {
-      const capabilities = await api.getCapabilities();
-      set({ capabilities });
+      set({ capabilities: await api.getCapabilities() });
     } catch {
-      // Keep the previous capability list; the next refresh will retry.
+      // Keep the previous list; the user can try again.
     }
   },
 
   refreshQueue: async () => {
     try {
-      const queue = await api.getQueue();
-      set({ queue });
+      set({ queue: await api.getQueue() });
     } catch {
       // Ignore transient refresh errors.
     }
@@ -166,17 +180,7 @@ export const useApp = create<AppStore>((set, get) => ({
 
   refreshHistory: async () => {
     try {
-      const history = await api.getHistory();
-      set({ history });
-    } catch {
-      // Ignore transient refresh errors.
-    }
-  },
-
-  refreshRecent: async () => {
-    try {
-      const recent = await api.getRecent();
-      set({ recent });
+      set({ history: await api.getHistory() });
     } catch {
       // Ignore transient refresh errors.
     }
@@ -184,58 +188,74 @@ export const useApp = create<AppStore>((set, get) => ({
 
   refreshShell: async () => {
     try {
-      const shell = await api.windowsShellStatus();
-      set({ shell });
+      set({ shell: await api.windowsShellStatus() });
     } catch {
-      // Ignore; Windows integration is unavailable on other systems.
+      // Windows integration is unavailable on other systems.
     }
   },
 
-  addFiles: async (ws, paths) => {
+  addEntries: async (bucket, paths) => {
     const clean = paths.map((p) => p.trim()).filter(Boolean);
     if (clean.length === 0) return 0;
     try {
-      const entries = await api.inspectPaths(clean);
+      const found = await api.inspectPaths(clean);
       let added = 0;
       set((state) => {
-        const existing = state.files[ws];
+        const existing = bucket === "top" ? state.topFiles : state.toolFiles[bucket];
         const seen = new Set(existing.map((f) => f.path.toLowerCase()));
         const next = [...existing];
-        for (const e of entries) {
+        for (const e of found) {
           const key = e.path.toLowerCase();
           if (seen.has(key)) continue;
           seen.add(key);
           next.push(e);
           added += 1;
         }
-        return { files: { ...state.files, [ws]: next } };
+        return bucket === "top" ? { topFiles: next } : { toolFiles: { ...state.toolFiles, [bucket]: next } };
       });
       return added;
     } catch (e) {
-      get().pushToast("error", `Cannot read the selected files: ${errorText(e)}`);
+      get().say("error", `FilePool could not read the files you chose: ${errorText(e)}`);
       return 0;
     }
   },
 
-  removeFile: (ws, path) =>
-    set((state) => ({
-      files: { ...state.files, [ws]: state.files[ws].filter((f) => f.path !== path) },
-    })),
+  removeFile: (bucket, path) =>
+    set((state) =>
+      bucket === "top"
+        ? { topFiles: state.topFiles.filter((f) => f.path !== path) }
+        : { toolFiles: { ...state.toolFiles, [bucket]: state.toolFiles[bucket].filter((f) => f.path !== path) } },
+    ),
 
-  clearFiles: (ws) =>
-    set((state) => ({ files: { ...state.files, [ws]: [] } })),
+  clearFiles: (bucket) =>
+    set((state) => (bucket === "top" ? { topFiles: [] } : { toolFiles: { ...state.toolFiles, [bucket]: [] } })),
 
-  setArchiveView: (v) => set({ archiveView: v }),
-
-  pushToast: (kind, text) => {
-    const id = ++toastSeq;
-    set((state) => ({ toasts: [...state.toasts.slice(-4), { id, kind, text }] }));
-    window.setTimeout(() => {
-      get().dismissToast(id);
-    }, kind === "error" ? 9000 : 5000);
+  moveTopToTool: (tool) => {
+    const { topFiles, toolFiles } = get();
+    if (topFiles.length === 0) {
+      set({ screen: { kind: "tool", tool } });
+      return;
+    }
+    const seen = new Set(toolFiles[tool].map((f) => f.path.toLowerCase()));
+    const merged = [...toolFiles[tool]];
+    for (const f of topFiles) {
+      const key = f.path.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(f);
+    }
+    set({ toolFiles: { ...toolFiles, [tool]: merged }, topFiles: [], screen: { kind: "tool", tool }, message: null });
   },
 
-  dismissToast: (id) => set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
+  dropPaths: async (paths) => {
+    if (paths.length === 0) return;
+    const { screen } = get();
+    const bucket: FileBucket = screen.kind === "tool" ? screen.tool : "top";
+    const added = await get().addEntries(bucket, paths);
+    if (added > 0) {
+      get().say("info", bucket === "top" ? `${added} file(s) added.` : `${added} file(s) added to ${TOOL_NAMES[bucket]}.`);
+    }
+  },
 
   handleCli: async () => {
     let actions;
@@ -244,59 +264,120 @@ export const useApp = create<AppStore>((set, get) => ({
     } catch {
       return;
     }
+    if (actions.length === 0) return;
+    let wanted: TaskId | null = null;
     for (const a of actions) {
-      let ws: FileWorkspace = "converter";
-      let view: ArchiveView | null = null;
-      let target: WorkspaceId = "converter";
-      if (a.action === "optimize") {
-        ws = "optimizer";
-        target = "optimizer";
-      } else if (a.action === "enhance") {
-        ws = "enhancer";
-        target = "enhancer";
-      } else if (a.action === "archive_create") {
-        ws = "archive";
-        target = "archive";
-        view = "create";
-      } else if (a.action === "archive_extract" || a.action === "archive_test") {
-        ws = "archive";
-        target = "archive";
-        view = "extract";
-      } else if (a.action === "open") {
-        ws = "converter";
-        target = "dashboard";
+      if (a.paths.length > 0) await get().addEntries("top", a.paths);
+      if (!wanted) wanted = actionTask(a.action);
+    }
+    if (wanted) {
+      set({ screen: { kind: "home" }, pendingTask: wanted, message: null });
+    } else {
+      set({ screen: { kind: "home" }, message: null });
+    }
+  },
+
+  navigate: (screen) => set({ screen, message: null }),
+  clearPendingTask: () => set({ pendingTask: null }),
+  setArchiveView: (v) => set({ archiveView: v }),
+  say: (kind, text) => set({ message: { kind, text } }),
+  clearMessage: () => set({ message: null }),
+  openSettings: (section) => set({ settingsOpen: true, settingsSection: section ?? get().settingsSection }),
+  closeSettings: () => set({ settingsOpen: false, previewSettings: null }),
+
+  runJob: async (request, origin) => get().runJobs([request], origin),
+
+  runJobs: async (requests, origin) => {
+    try {
+      const ids: string[] = [];
+      const lastRuns: Record<string, LastRun> = {};
+      for (const request of requests) {
+        const got = await api.enqueueJobs(request);
+        ids.push(...got);
+        const last: LastRun = { operation: request.operation, output_dir: request.output_dir, overwrite: request.overwrite };
+        for (const input of request.inputs) lastRuns[input.toLowerCase()] = last;
       }
-      const added = await get().addFiles(ws, a.paths);
-      if (view) get().setArchiveView(view);
-      set({ workspace: target });
-      if (added > 0) {
-        get().pushToast("info", `${added} file(s) loaded from Windows.`);
+      stopRunTimer();
+      set({
+        run: {
+          origin,
+          stage: "working",
+          activeIds: ids,
+          liveTasks: [],
+          resultTasks: [],
+          lastRuns,
+        },
+      });
+      const tick = async () => {
+        const current = get().run;
+        if (!current || current.stage !== "working") return;
+        try {
+          const queue = await api.getQueue();
+          const mine = queue.filter((t) => current.activeIds.includes(t.id));
+          const still = get().run;
+          if (!still || still.activeIds !== current.activeIds || still.stage !== "working") return;
+          const allDone =
+            mine.length === current.activeIds.length &&
+            mine.every((t) => ["done", "failed", "cancelled"].includes(t.status));
+          if (allDone) {
+            stopRunTimer();
+            set({ run: { ...still, stage: "done", liveTasks: mine, resultTasks: mine } });
+            void get().refreshQueue();
+            void get().refreshHistory();
+          } else {
+            set({ run: { ...still, liveTasks: mine } });
+          }
+        } catch {
+          // Try again on the next tick.
+        }
+      };
+      void tick();
+      runTimer = window.setInterval(() => void tick(), 400);
+      return null;
+    } catch (e) {
+      return errorText(e);
+    }
+  },
+
+  cancelRun: async () => {
+    const run = get().run;
+    if (!run) return;
+    for (const id of run.activeIds) {
+      try {
+        await api.cancelTask(id);
+      } catch {
+        // The task may already be finished.
       }
     }
   },
-}));
 
-async function handleDropped(paths: string[]): Promise<void> {
-  const state = useApp.getState();
-  let ws: FileWorkspace;
-  if (state.workspace === "converter" || state.workspace === "optimizer" || state.workspace === "enhancer" || state.workspace === "archive") {
-    ws = state.workspace;
-  } else {
-    ws = "converter";
-  }
-  const added = await state.addFiles(ws, paths);
-  if (added > 0) {
-    const labels: Record<FileWorkspace, string> = {
-      converter: "File Converter",
-      optimizer: "File Optimizer",
-      enhancer: "Enhance / Expand",
-      archive: "Archive Manager",
-    };
-    if (ws !== state.workspace) {
-      state.setWorkspace(ws);
-      state.pushToast("info", `${added} file(s) added to ${labels[ws]}.`);
-    } else {
-      state.pushToast("info", `${added} file(s) added.`);
+  retryInput: async (input) => {
+    const run = get().run;
+    if (!run) return null;
+    const last = run.lastRuns[input.toLowerCase()] ?? Object.values(run.lastRuns)[0];
+    if (!last) return null;
+    if (last.operation.type === "archive_extract") {
+      // A locked archive may need the password again.
+      set({ run: null, screen: run.origin.kind === "task" ? { kind: "task", task: "archive" } : { kind: "tool", tool: "archive" } });
+      return null;
     }
-  }
-}
+    const request: JobRequest = {
+      id: makeId(),
+      operation: last.operation,
+      inputs: [input],
+      output_dir: last.output_dir,
+      overwrite: last.overwrite,
+    };
+    return get().runJob(request, run.origin);
+  },
+
+  clearRun: () => {
+    stopRunTimer();
+    set({ run: null });
+  },
+
+  doMoreFiles: () => {
+    stopRunTimer();
+    set({ run: null, topFiles: [], screen: { kind: "home" }, message: null });
+  },
+}));

@@ -1,20 +1,21 @@
-# FilePool redesign — UI progress
+# FilePool — one window redesign · UI progress
 
-- Design canvas: http://localhost/artifact=01a2c7c7-641f-70c5-993d-ac6296ecc8c6 (Freebuff artifact "FilePool redesign — simple window")
-- Design system: design-system.md + design-tokens.json (locked from C3 · Craft)
-- Current round: Round 5 · Rollout in code (simple window built and checked in the running dev app)
+- Design canvas: [FilePool — one window redesign](/#artifact=01a2cbe1-377a-7735-8b03-d65c8ba007af)
+- Requirement: one window only; old Advanced window and Dashboard removed; simple window holds all tools, one click away. See requirements.md, ux-brief.md, design-brief.md.
+- Design system: [FilePool design system](/#artifact=01a2cbff-6bd4-74a9-8d2b-176f936d392d) artifact (v1, 13 components, 7 text styles) + design-system.md + design-tokens.json (locked from C3 · Craft).
+- Current round: Round 5 · Rollout — key screens picked (M1a, T1a, D1b); supporting screens in progress (W1, S4, S7 done at y=5400).
 - Picks so far:
   - Phase 1 requirements.md — approved
-  - Phase 2 ux-brief.md, design-brief.md — approved; concept A "The file asks first", no "Best choice" mark
-  - Phase 3 Round 1 — direction C · Tiles picked (A · Desk, B · Flow rejected)
-  - Phase 3 Round 2 — variation C3 · Craft picked (C1 · Focus, C2 · Push rejected)
-  - Phase 3 Round 3 — all 7 critique fixes approved for C3 · Craft
-  - Phase 3 Round 4 — design system locked: warm paper background #fffdf8, primary #c2410c, tiles radius 22, plain tasks + plain result choices
-  - Phase 3 Round 5 — implemented in code:
-    - `src/simple/SimpleApp.tsx` + `src/simple/simple.css`: simple main window with states S1 empty, S2 files + tiles, S3 task + plain results, missing tool notice + install button, S5 working, S6 done, S7 password dialog
-    - `src-tauri/src/commands.rs` + `src/api/client.ts`: `open_advanced_window` opens the separate OS window labelled "advanced"
-    - `src/main.tsx`: the "advanced" window renders the old app (sidebar + all old sections); the main window renders SimpleApp
-    - `src-tauri/capabilities/default.json`: dialog permission also for the "advanced" window
-    - `src/utils.ts`: `plainTargetLabel`
-- Checked in the running app: empty state, hero tiles with real files (m1.docx, m2.docx), Done screen after a real conversion (2 files ready, outputs m1 (1).pdf and m2 (1).pdf), Advanced second window opens with the old sidebar app.
-- Not viewed in the window: task/result screen S3, missing tool notice S4, working S5, password dialog S7. Covered by build and tests only.
+  - Phase 2 ux-brief.md, design-brief.md — approved; concept A · The workbench
+  - Phase 3 Round 1 — direction C · Toolbox shelf picked (A · Counter, B · Open ledger rejected)
+  - Phase 3 Round 2 — C3 · Craft picked (C1 · Focus, C2 · Shelf bands rejected)
+  - Phase 3 Round 3 — all 5 critique fixes approved and applied to C3 · Craft (grow cards + wrap at narrow, 28px remove ×, 13px help text, Queue/History icons swapped, hint under All tools)
+  - Phase 3 Round 4 — design system locked: warm paper #fffdf8, primary #c2410c, tiles radius 20, cards 16, controls 12; tokens in design-tokens.json; canvas link card added
+  - Phase 3 Round 5 · M1 main page, no files — M1a · Drop card picked (M1b Banner, M1c Quiet start rejected)
+  - Phase 3 Round 5 · T1 Convert task screen — T1a · Row pickers picked, with an added strip "Change all 2 files to one format" (select + "Set for all"); T1b and T1c rejected
+  - Phase 3 Round 5 · D1 Done screen — D1b · With a failed file picked; D1a and D1c rejected
+- Canvas rows: Row 1 (r1a–r1c), Row 2 (r2c1–r2c3), Row 4 notes + system link, Row 5 M1 (y=2660), Row 6 T1 (y=3600), Row 7 D1 (y=4600). Picked boards have "· picked" in their title.
+- Decisions from the T1a pick: each file row has its own format picker; a strip under the title sets one format for all files at once; More options folded.
+- Done supporting screens (Row 8, y=5400): W1 Working, S4 Missing tool notice, S7 Password dialog.
+- Frontend implemented in src/one (OneApp, Home, TaskScreen, RunScreens, Tools, SettingsDialog, dialogs, common) with one-window shell, design tokens, in-page messages. Old simple/advanced workspaces, Dashboard, Sidebar and toasts removed. Build, typecheck and tests pass.
+- Not done on canvas: A1–A9 supporting screen boards and the "Approved screens" row.
